@@ -1,8 +1,8 @@
 # PROJECT_STATE.md
-Last updated: 2026-12-12 after session S01
+Last updated: 2026-12-14 after session S02
 
 ## Progress
-- Sessions completed: S01
+- Sessions completed: S01, S02
 - Current milestone: M1 Foundation
 
 ## Environment
@@ -20,16 +20,24 @@ Last updated: 2026-12-12 after session S01
 
 ## Documentation
 - README.md: initial skeleton created and committed
-- docs/api-design.md: HTTP contract completed and committed
+- docs/api-design.md: REST API design contract completed in S02; includes endpoints, examples, error format, versioning, pagination, throttling and HATEOAS awareness
 - S01 learning notes: maintained separately, outside the repository
+- notes/S02-rest-api-design-principles.md: prepared during S02 Phase 4; commit status pending user confirmation
 
 ## Decisions made (copy from docs/decisions.md)
-- none yet
+- API versioning: URL Path Versioning using `/api/v1/`
+- Pagination: page-number for applications and companies; cursor for status history
+- Pagination limits: 20 default, 100 maximum
+- Throttling: login 5/min, anonymous 20/min, authenticated 200/min
+- HATEOAS: awareness only; no fully hypermedia-driven implementation
 
 ## Known issues / TODO
-- Complete remaining API design documentation in S02
+- Commit S02 documentation and notes if not already committed
 - Set up Django project and apps in S03
+- Add health endpoint in S03
+- Draw Django request lifecycle in docs/
 
 ## Weak topics (from reviews)
 - Explain the Django request lifecycle in precise technical sequence
 - Distinguish authentication from authorization terminology
+- Distinguish a generally valid REST design from the exact project API contract
