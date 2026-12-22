@@ -68,7 +68,7 @@ Client Receives HTTP Response
 
 8. **HTTP Response:** The view returns an HttpResponse or a suitable subclass such as JsonResponse.
 
-9. **Response Middleware:** The response passes back through middleware for response-side processing.
+9. **Response Middleware:** Response middleware executes in reverse order compared with request middleware. Middleware can also return a response early, preventing subsequent middleware and the view from executing.
 
 10. **Client:** The web server sends the final HTTP response to the client.
 
