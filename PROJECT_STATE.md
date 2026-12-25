@@ -1,11 +1,11 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-23 after session S04
+Last updated: 2026-12-24 after session S05
 
 ## Progress
 
-- Sessions completed: S01, S02, S03, S04
-- Current session: S05
+- Sessions completed: S01, S02, S03, S04, S05
+- Current session: S06
 - Current milestone: M1 Foundation
 
 ## Environment
@@ -56,6 +56,8 @@ Last updated: 2026-12-23 after session S04
 - `.gitignore` protects `.env`.
 - `requirements.txt` includes Django, psycopg and python-decouple dependencies.
 - Old `config/settings.py` was deleted after splitting settings.
+- `AUTH_USER_MODEL = "accounts.User"` is configured in `base.py`.
+- `DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"` is configured.
 
 ### Database
 
@@ -67,6 +69,7 @@ Last updated: 2026-12-23 after session S04
   `('job_tracker_db', 'postgres')`
 - Native `dbshell` verification remains pending because Windows `psql` is not installed.
 - No migrations have been executed.
+- No project migration files have been generated.
 - Initial built-in migrations remain unapplied intentionally.
 
 ### Endpoints implemented
@@ -78,17 +81,73 @@ Last updated: 2026-12-23 after session S04
 
 ### Models and business rules
 
-- Models: None implemented yet.
-- Custom user model: Pending S05.
-- Business rules enforced: None yet.
-- Migrations: No project-specific model migrations yet.
+#### User — `apps/accounts/models.py`
+
+- Custom User model extends `AbstractUser`.
+- Email is unique and configured as `USERNAME_FIELD`.
+- Inherited username field is removed using `username = None`.
+- `full_name` is a custom field.
+- `role` uses `TextChoices` with `user` and `admin`.
+- `created_at` uses `auto_now_add=True`.
+- `is_active`, `is_staff`, and `is_superuser` are inherited from `AbstractUser`.
+- Custom `UserManager` extends `BaseUserManager`.
+- `create_user()` normalizes email and hashes passwords using `set_password()`.
+- `create_superuser()` validates staff, superuser and admin-role settings.
+- `REQUIRED_FIELDS = ["full_name"]`.
+
+#### Company — `apps/companies/models.py`
+
+- Company belongs to a User through a ForeignKey.
+- Owner deletion uses `CASCADE`.
+- `related_name="companies"`.
+- Fields: name, city, website, industry, notes and created_at.
+- Owner and name are unique together using `unique_together`.
+- Default ordering is newest first.
+- Optional website and notes use `blank=True`.
+
+#### Application — `apps/applications/models.py`
+
+- Application belongs to a User through a ForeignKey.
+- Owner deletion uses `CASCADE`.
+- Application references Company through a ForeignKey using `PROTECT`.
+- `related_name="applications"` is configured.
+- Fields include job_title, job_link, source, status, salary_min, salary_max, applied_date, created_at and updated_at.
+- Source and status use `TextChoices`.
+- Salary fields and applied_date allow NULL and blank values.
+- Salary check constraint ensures salary_max is not less than salary_min when both are present.
+- Indexes:
+  - owner + status
+  - applied_date
+- Default ordering is newest first.
+
+#### InterviewRound — `apps/applications/models.py`
+
+- InterviewRound is a separate model.
+- It belongs to Application through a ForeignKey.
+- Application deletion uses `CASCADE`.
+- `related_name="rounds"`.
+- Fields: round_type, scheduled_at, result, notes and created_at.
+- Round type and result use `TextChoices`.
+- `scheduled_at` and `result` are required.
+- `__str__` displays the round type and application job title.
+
+#### Business-rule implementation status
+
+- Company deletion protection is represented by `PROTECT`.
+- Application deletion cascades to its interview rounds.
+- User deletion cascades to owned companies and applications.
+- Salary minimum/maximum consistency is represented by a database check constraint.
+- Additional business-rule validation, including applied-date rules, ownership validation and interview scheduling validation, remains for later sessions.
+
+- Models are defined in Python but database tables have not yet been created because migrations have not been run.
 
 ### Tests and CI
 
 - Automated tests: Not implemented yet.
 - CI: Not configured yet.
 - Manual endpoint verification completed using Postman.
-- Django system checks passed for development and production settings.
+- `python manage.py check` passes with:
+  `System check identified no issues (0 silenced).`
 
 ## Documentation
 
@@ -100,6 +159,7 @@ Last updated: 2026-12-23 after session S04
 - S02 learning notes: Maintained separately, outside the repository.
 - S03 learning notes: Maintained separately, outside the repository.
 - S04 learning notes: Prepared separately, outside the repository.
+- S05 learning notes: Drafted separately, outside the repository; save status not confirmed.
 
 ## Decisions made
 
@@ -117,7 +177,9 @@ Last updated: 2026-12-23 after session S04
 - PostgreSQL selected as the project database.
 - Secrets must not be committed to Git.
 - `.env.example` is maintained as a safe configuration template.
-- No migrations should be run before implementing the custom user model in S05.
+- Custom user model configured before the first migration.
+- Company deletion is protected while applications reference it.
+- Application deletion cascades to its interview rounds.
 
 ## Git history
 
@@ -129,6 +191,8 @@ Last updated: 2026-12-23 after session S04
 - S04 configuration changes committed locally.
 - S04 commit hash and exact message: Not recorded.
 - S04 changes included split settings, environment configuration, PostgreSQL setup, dependency updates and documentation changes.
+- S05 model and settings changes committed locally.
+- S05 commit hash and exact message: Not recorded.
 - Push status: Not confirmed.
 
 ## Known issues / TODO
@@ -136,7 +200,8 @@ Last updated: 2026-12-23 after session S04
 - Optionally install PostgreSQL `psql` client on Windows to enable `python manage.py dbshell`.
 - Confirm `MEDIA_URL` configuration in base settings if not already configured.
 - Verify Django REST Framework configuration in a later session.
-- Do not run migrations before S05 custom user model implementation.
+- Create and inspect initial migrations in S06.
+- Do not run migrations until beginning the S06 migration exercises.
 
 ## Weak topics from reviews
 
@@ -147,7 +212,8 @@ Last updated: 2026-12-23 after session S04
 - Distinguish a generally valid REST design from the exact project API contract.
 - Explain the difference between Django shell and dbshell.
 - Explain why `.gitignore` alone does not guarantee secret security.
+- Explain the difference between model-level deletion behaviour and API exception handling.
 
 ## Next session
 
-S05 — Models, fields, relationships.
+S06 — Migrations.
