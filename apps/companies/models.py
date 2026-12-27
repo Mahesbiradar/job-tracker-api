@@ -31,21 +31,3 @@ class Company(models.Model):
         ordering = ["-created_at"]
 
 
-
-
-
-
-
-
-
-    
-
-
-
-
-
-
-
-
-
-

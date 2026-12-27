@@ -1,12 +1,13 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-24 after session S05
+Last updated: 2026-12-27 after session S07
 
 ## Progress
 
-- Sessions completed: S01, S02, S03, S04, S05
-- Current session: S06
-- Current milestone: M1 Foundation
+- Sessions completed: S01, S02, S03, S04, S05, S06, S07
+- Current session: S08
+- Current milestone: M1 Foundation completed
+- Next milestone: M2 Data layer and admin
 
 ## Environment
 
@@ -32,9 +33,9 @@ Last updated: 2026-12-24 after session S05
   - `base.py`
   - `dev.py`
   - `prod.py`
-- `apps/accounts/`: Accounts application created.
-- `apps/companies/`: Companies application created.
-- `apps/applications/`: Applications application created.
+- `apps/accounts/`: Accounts application.
+- `apps/companies/`: Companies application.
+- `apps/applications/`: Applications application.
 - All three apps are registered in `INSTALLED_APPS`.
 - AppConfig.name values use their full Python import paths.
 
@@ -68,9 +69,64 @@ Last updated: 2026-12-24 after session S05
 - Verified result:
   `('job_tracker_db', 'postgres')`
 - Native `dbshell` verification remains pending because Windows `psql` is not installed.
-- No migrations have been executed.
-- No project migration files have been generated.
-- Initial built-in migrations remain unapplied intentionally.
+- Initial project migrations have been generated and applied.
+- Accounts initial migration applied.
+- Applications initial migration and source backfill migration applied.
+- Companies migrations 0001 through 0005 applied.
+- Built-in Django migrations applied.
+- `showmigrations` confirmed project migration status.
+- `makemigrations --check --dry-run` returned:
+  `No changes detected`.
+
+### Migration work — S06
+
+- Created and committed initial migrations for accounts, companies and applications.
+- Added fields to the Company model and inspected generated SQL using `sqlmigrate`.
+- Practised reversing a companies migration and subsequently applying migrations forward again.
+- Wrote a data migration to backfill empty application source values.
+- Data migration uses `apps.get_model()` to access the historical Application model.
+- Database alias is obtained through `schema_editor.connection.alias`.
+- Backfill uses a filtered QuerySet update:
+  `filter(source="").update(source="other")`.
+- Reverse operation uses `migrations.RunPython.noop`.
+- Reason: changing every `"other"` value back to an empty string would corrupt records that originally had a valid `"other"` source.
+- Verified the backfill against practice records.
+- Understood migration dependencies, historical models, idempotency, conflicts and production migration risks.
+- Understood staged migration strategy for adding a non-null field to a populated table.
+- Migration files and related state changes committed and pushed.
+
+### ORM work — S07
+
+- Studied ORM CRUD operations:
+  - `create()`, `save()`, `get()`, `filter()`, `exclude()`
+  - `update()`, `delete()`
+  - `get_or_create()`, `update_or_create()`
+  - `bulk_create()`
+- Studied field lookups:
+  - `icontains`
+  - `gte`
+  - `range`
+  - `in`
+- Studied QuerySet chaining, lazy evaluation, slicing and ordering.
+- Studied `values()`, `values_list()`, `exists()` and `count()`.
+- Practised distinguishing QuerySets from model instances and other return types.
+- Understood that `get()` executes immediately and raises `DoesNotExist` or `MultipleObjectsReturned` when appropriate.
+- Understood that `update()` performs a direct SQL update and bypasses model `save()` methods and save signals.
+- Understood that `save()` does not automatically call `full_clean()`.
+- Practised inspecting QuerySet SQL with `str(qs.query)`.
+- Practised inspecting executed SQL using `connection.queries`.
+- Observed the model's default ordering in generated SELECT statements.
+
+### S07 seed data
+
+- Created and verified 2 practice users.
+- Created 10 companies, 5 owned by each practice user.
+- Created 30 applications, 15 owned by each practice user.
+- Verified that application owners and company owners match.
+- Verified zero ownership mismatches.
+- Used Django shell for data creation and verification.
+- Practised correcting invalid `bulk_create()` input and foreign-key assignment syntax.
+- Temporary practice records were used for SQL inspection and cleanup.
 
 ### Endpoints implemented
 
@@ -113,6 +169,7 @@ Last updated: 2026-12-24 after session S05
 - `related_name="applications"` is configured.
 - Fields include job_title, job_link, source, status, salary_min, salary_max, applied_date, created_at and updated_at.
 - Source and status use `TextChoices`.
+- Source defaults to `Source.OTHER`.
 - Salary fields and applied_date allow NULL and blank values.
 - Salary check constraint ensures salary_max is not less than salary_min when both are present.
 - Indexes:
@@ -139,14 +196,12 @@ Last updated: 2026-12-24 after session S05
 - Salary minimum/maximum consistency is represented by a database check constraint.
 - Additional business-rule validation, including applied-date rules, ownership validation and interview scheduling validation, remains for later sessions.
 
-- Models are defined in Python but database tables have not yet been created because migrations have not been run.
-
 ### Tests and CI
 
 - Automated tests: Not implemented yet.
 - CI: Not configured yet.
 - Manual endpoint verification completed using Postman.
-- `python manage.py check` passes with:
+- `python manage.py check` previously passed with:
   `System check identified no issues (0 silenced).`
 
 ## Documentation
@@ -159,7 +214,10 @@ Last updated: 2026-12-24 after session S05
 - S02 learning notes: Maintained separately, outside the repository.
 - S03 learning notes: Maintained separately, outside the repository.
 - S04 learning notes: Prepared separately, outside the repository.
-- S05 learning notes: Drafted separately, outside the repository; save status not confirmed.
+- S05 learning notes: Maintained separately, outside the repository.
+- S06 learning notes: Prepared separately, outside the repository.
+- S07 learning notes: Prepared separately, outside the repository.
+- S07 ORM SQL practice: `notes/queries.md`, maintained in the separate learning-notes directory.
 
 ## Decisions made
 
@@ -180,6 +238,8 @@ Last updated: 2026-12-24 after session S05
 - Custom user model configured before the first migration.
 - Company deletion is protected while applications reference it.
 - Application deletion cascades to its interview rounds.
+- Data migrations use historical models through `apps.get_model()`.
+- Data migrations should be scoped carefully and tested against existing records.
 
 ## Git history
 
@@ -193,15 +253,23 @@ Last updated: 2026-12-24 after session S05
 - S04 changes included split settings, environment configuration, PostgreSQL setup, dependency updates and documentation changes.
 - S05 model and settings changes committed locally.
 - S05 commit hash and exact message: Not recorded.
-- Push status: Not confirmed.
+- S06 commit:
+  - Hash: `2cc4b66`
+  - Message: `feat: add initial database migrations and source backfill`
+  - Changes include initial migrations, data migration and project state updates.
+  - Push confirmed by reported Git status.
+- S07 commit: Not yet confirmed.
+- Latest previously reported Git status:
+  `Your branch is up to date with 'origin/main'.`
+  `nothing to commit, working tree clean`
 
 ## Known issues / TODO
 
 - Optionally install PostgreSQL `psql` client on Windows to enable `python manage.py dbshell`.
 - Confirm `MEDIA_URL` configuration in base settings if not already configured.
 - Verify Django REST Framework configuration in a later session.
-- Create and inspect initial migrations in S06.
-- Do not run migrations until beginning the S06 migration exercises.
+- Automated tests and CI remain to be implemented.
+- Continue with QuerySet optimization in S08.
 
 ## Weak topics from reviews
 
@@ -213,7 +281,10 @@ Last updated: 2026-12-24 after session S05
 - Explain the difference between Django shell and dbshell.
 - Explain why `.gitignore` alone does not guarantee secret security.
 - Explain the difference between model-level deletion behaviour and API exception handling.
+- Remember that `save()` does not automatically call `full_clean()`.
+- Distinguish `bulk_update()` from instance-level `save()`.
+- Explain QuerySet evaluation and caching nuances precisely.
 
 ## Next session
 
-S06 — Migrations.
+S08 — QuerySet optimization.
