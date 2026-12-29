@@ -1,13 +1,13 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-27 after session S07
+Last updated: 2026-12-28 after session S08
 
 ## Progress
 
-- Sessions completed: S01, S02, S03, S04, S05, S06, S07
-- Current session: S08
-- Current milestone: M1 Foundation completed
-- Next milestone: M2 Data layer and admin
+- Sessions completed: S01, S02, S03, S04, S05, S06, S07, S08
+- Current session: S09
+- Current milestone: M2 Data layer and admin
+- Next milestone: M3 REST API
 
 ## Environment
 
@@ -36,6 +36,7 @@ Last updated: 2026-12-27 after session S07
 - `apps/accounts/`: Accounts application.
 - `apps/companies/`: Companies application.
 - `apps/applications/`: Applications application.
+- `apps/applications/queries.py`: Application QuerySet retrieval and optimization functions.
 - All three apps are registered in `INSTALLED_APPS`.
 - AppConfig.name values use their full Python import paths.
 
@@ -128,6 +129,50 @@ Last updated: 2026-12-27 after session S07
 - Practised correcting invalid `bulk_create()` input and foreign-key assignment syntax.
 - Temporary practice records were used for SQL inspection and cleanup.
 
+### QuerySet optimization — S08
+
+- Studied the N+1 query problem and its impact on database performance.
+- Understood `select_related()` for single-valued relationships, including ForeignKey and OneToOneField.
+- Understood `prefetch_related()` for multi-valued relationships, including reverse ForeignKey and ManyToManyField.
+- Studied `Prefetch` objects for customized related-object retrieval and `to_attr`.
+- Studied `only()` and `defer()` for deferred field loading.
+- Understood that accessing deferred fields can trigger additional queries and introduce N+1 behaviour.
+- Compared `count()`, `len()` and `exists()`.
+- Studied `iterator()` and chunked QuerySet processing.
+- Studied bulk operations including `bulk_create()`, `bulk_update()` and `update()`.
+- Understood that bulk operations do not call individual model instances' `save()` methods.
+- Practised measuring query counts using `connection.queries` and `reset_queries()`.
+- Studied Django Debug Toolbar and `assertNumQueries()` for query inspection and automated query-count verification.
+
+#### S08 project implementation
+
+- Created `apps/applications/queries.py`.
+- Implemented `list_applications()`:
+  - Returns `Application.objects.all()`.
+  - Reproduces the N+1 problem when accessing each application's related company.
+- Implemented `list_applications_optimized()`:
+  - Returns `Application.objects.select_related("company")`.
+  - Retrieves applications and their related companies through a SQL JOIN.
+- Both functions return lazy QuerySets.
+- Existing model ordering is preserved.
+- Verified both implementations using Django shell.
+- Tested with 35 application records.
+
+#### S08 query measurements
+
+- Unoptimized implementation:
+  - 1 query to retrieve applications.
+  - 35 additional queries to retrieve related companies.
+  - Total: 36 queries.
+- Optimized implementation:
+  - 1 SQL query using `select_related("company")`.
+  - Total: 1 query.
+- Query count reduced from 36 to 1.
+- Approximate query-count reduction: 97.2%.
+- Used `reset_queries()` before independent measurements to avoid cumulative query-count errors.
+- Verified that both implementations return the same application data.
+- Understood that a constant query count does not automatically guarantee constant response time or low memory usage.
+
 ### Endpoints implemented
 
 - GET `/api/v1/health/`
@@ -210,6 +255,8 @@ Last updated: 2026-12-27 after session S07
 - `docs/api-design.md`: REST API contract completed in S02.
 - `docs/request-lifecycle.md`: Django request/response lifecycle documented in S03 and updated during S04.
 - Request lifecycle documentation includes middleware request and response processing, with response middleware executing in reverse order.
+- `docs/performance.md`: S08 application QuerySet optimization exercise documented.
+- Performance documentation records the N+1 problem, both implementations, measured query counts and the 97.2% reduction.
 - S01 learning notes: Maintained separately, outside the repository.
 - S02 learning notes: Maintained separately, outside the repository.
 - S03 learning notes: Maintained separately, outside the repository.
@@ -218,6 +265,7 @@ Last updated: 2026-12-27 after session S07
 - S06 learning notes: Prepared separately, outside the repository.
 - S07 learning notes: Prepared separately, outside the repository.
 - S07 ORM SQL practice: `notes/queries.md`, maintained in the separate learning-notes directory.
+- S08 learning notes: Prepared separately, outside the repository.
 
 ## Decisions made
 
@@ -240,6 +288,8 @@ Last updated: 2026-12-27 after session S07
 - Application deletion cascades to its interview rounds.
 - Data migrations use historical models through `apps.get_model()`.
 - Data migrations should be scoped carefully and tested against existing records.
+- Reusable application QuerySet retrieval logic is maintained in `apps/applications/queries.py`.
+- `select_related()` is used for application-to-company retrieval to avoid N+1 queries.
 
 ## Git history
 
@@ -263,9 +313,15 @@ Last updated: 2026-12-27 after session S07
   - Message: `docs: complete S07 ORM CRUD and QuerySet practice`
   - Changes: 3 files changed, 89 insertions(+), 40 deletions(-)
   - Commit confirmed locally.
+- S08 commit:
+  - Hash: `088c496`
+  - Message: `perf: optimize application queryset with select_related`
+  - Changes: 3 files changed, 167 insertions(+), 4 deletions(-)
+  - Includes `PROJECT_STATE.md`, `apps/applications/queries.py` and `docs/performance.md`.
+  - Commit confirmed locally.
 
 - Latest Git status:
-  - Not rechecked after the S07 commit.
+  - Not rechecked after the S08 commit.
   - Push status: Not confirmed.
 
 ## Known issues / TODO
@@ -274,7 +330,8 @@ Last updated: 2026-12-27 after session S07
 - Confirm `MEDIA_URL` configuration in base settings if not already configured.
 - Verify Django REST Framework configuration in a later session.
 - Automated tests and CI remain to be implemented.
-- Continue with QuerySet optimization in S08.
+- Verify query counts for future list endpoints using `assertNumQueries()`.
+- Continue with advanced ORM aggregation, expressions and transactions in S09.
 
 ## Weak topics from reviews
 
@@ -289,7 +346,9 @@ Last updated: 2026-12-27 after session S07
 - Remember that `save()` does not automatically call `full_clean()`.
 - Distinguish `bulk_update()` from instance-level `save()`.
 - Explain QuerySet evaluation and caching nuances precisely.
+- Avoid introducing additional queries through deferred field access with `only()` and `defer()`.
+- Distinguish SQL JOIN behaviour from separate-query prefetching.
 
 ## Next session
 
-S08 — QuerySet optimization.
+S09 — Advanced ORM: Aggregation, Expressions and Transactions.
