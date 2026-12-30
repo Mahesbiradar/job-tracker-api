@@ -1,14 +1,14 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-29 after S09
+Last updated: 2026-12-30 after S10
 
 ## Progress
 
-- Sessions completed: S01–S09
-- Current session: S09 completed
-- Next session: S10 — Django Admin Customization
-- Current milestone: M2 Data layer and admin
-- Next milestone: M3 REST API
+- Sessions completed: S01–S10
+- Current session: S10 completed
+- Next session: S11 — URL Routing, Function-Based Views and Reverse URLs
+- Current milestone: M2 — Data layer and admin
+- Next milestone: M3 — REST API
 
 ## Environment
 
@@ -40,6 +40,7 @@ Last updated: 2026-12-29 after S09
 ## Models
 
 ### User
+
 - Custom User extends AbstractUser.
 - Email is unique and used for login.
 - Username field removed.
@@ -48,12 +49,14 @@ Last updated: 2026-12-29 after S09
 - Includes full_name, role and created_at.
 
 ### Company
+
 - ForeignKey to User with CASCADE.
 - Fields: name, city, website, industry, notes, created_at.
 - Unique together: owner and name.
 - Default ordering: newest first.
 
 ### Application
+
 - ForeignKey to User with CASCADE.
 - ForeignKey to Company with PROTECT.
 - Fields: job_title, job_link, source, status, salary_min, salary_max, applied_date, created_at and updated_at.
@@ -64,6 +67,7 @@ Last updated: 2026-12-29 after S09
 - Default ordering: newest first.
 
 ### InterviewRound
+
 - ForeignKey to Application with CASCADE.
 - Fields: round_type, scheduled_at, result, notes and created_at.
 - Round type and result use TextChoices.
@@ -228,6 +232,140 @@ Dashboard test:
 - Latest reported Git status: clean working tree, one commit ahead of origin/main.
 - Push not confirmed.
 
+## S10 — Django Admin Customization
+
+### Concepts completed
+
+- admin.site.register()
+- ModelAdmin and model registration decorators.
+- list_display.
+- list_filter.
+- search_fields and relationship traversal using `__`.
+- TabularInline and related object management.
+- Custom admin actions.
+- readonly_fields.
+- fieldsets.
+- Admin permissions.
+- has_view_permission().
+- has_add_permission().
+- has_change_permission().
+- has_delete_permission().
+- is_staff versus is_superuser.
+- User permissions and Django Groups.
+- Model-level versus object-level permissions.
+- UserAdmin and custom User model administration.
+
+### S10 project implementation
+
+#### 1. User registration
+
+File: `apps/accounts/admin.py`
+
+- Registered the custom User model.
+- Used default ModelAdmin registration.
+- Reviewed Django UserAdmin and its specialized user-management functionality.
+- Additional UserAdmin customization was not required by the S10 Build task.
+
+#### 2. Company admin
+
+File: `apps/companies/admin.py`
+
+- Registered Company.
+- Created CompanyAdmin.
+- Configured list_display for company information.
+- Configured search_fields for name and city.
+- Configured list_filter for industry.
+
+#### 3. Application admin
+
+File: `apps/applications/admin.py`
+
+- Registered Application using a ModelAdmin configuration.
+- Configured list_display:
+  - job_title
+  - company
+  - owner
+  - status
+  - source
+  - applied_date
+- Configured list_filter:
+  - status
+  - source
+  - company
+- Configured search_fields:
+  - job_title
+  - company__name
+  - owner__email
+- Configured readonly_fields:
+  - created_at
+  - updated_at
+- Organized fields into:
+  - Job Information
+  - Application Details
+  - Salary Information
+  - System Information
+
+#### 4. InterviewRound inline
+
+- Created InterviewRoundInline using admin.TabularInline.
+- Set model = InterviewRound.
+- Set extra = 1.
+- Attached the inline to ApplicationAdmin.
+- Kept InterviewRound independently registered.
+- Verified existing interview rounds appear inside the Application change page.
+- Verified additional interview rounds can be managed through the inline.
+
+#### 5. Custom admin action
+
+Implemented mark_as_rejected.
+
+- Added a custom admin action with a descriptive label.
+- Checks application status against ALLOWED_TO_REJECT.
+- Eligible statuses:
+  - applied
+  - screening
+  - interview
+- Changes eligible applications to rejected.
+- Skips invalid status transitions.
+- Uses instance-level save() rather than QuerySet.update().
+- Uses save(update_fields=["status", "updated_at"]).
+- Explicitly includes updated_at so auto_now is processed and persisted.
+- Uses transaction.atomic() around database updates.
+- Sends success and warning messages after the transaction block.
+- Reports updated and skipped application counts.
+- Respects the project's BR5 transition rules.
+
+### S10 verification
+
+- All four models appeared in Django Admin.
+- Application changelist displayed configured columns.
+- Company-name and owner-email searches tested successfully.
+- Application filters tested.
+- Application fieldsets displayed correctly.
+- created_at and updated_at displayed as read-only.
+- InterviewRound inline verified on the Application change page.
+- Standalone InterviewRound admin page verified.
+- Admin action tested with eligible and ineligible statuses.
+- Success and warning messages verified.
+- `python manage.py check` passed:
+  `System check identified no issues (0 silenced).`
+
+### S10 Git commits
+
+1. Hash: `fafa146`
+   Message: `feat: register project models in Django admin`
+
+2. Hash: `9fddb51`
+   Message: `feat: customize Django admin and add validated application action`
+
+Both commits were confirmed locally.
+
+Latest reported Git status before the second commit:
+- Branch: main.
+- Branch was ahead of origin/main by one commit.
+- After the second commit, the latest Git status was not separately confirmed.
+- Push not confirmed.
+
 ## Endpoints implemented
 
 - GET `/api/v1/health/`
@@ -239,7 +377,7 @@ Dashboard test:
 
 - Automated tests not implemented yet.
 - CI not configured yet.
-- Manual endpoint and ORM verification completed.
+- Manual endpoint, ORM and admin verification completed.
 - Query-count tests remain for future endpoint implementation.
 
 ## Documentation and learning notes
@@ -248,7 +386,8 @@ Dashboard test:
 - docs/api-design.md: REST API contract.
 - docs/request-lifecycle.md: Django request/response lifecycle.
 - docs/performance.md: S08 optimization exercise.
-- Learning notes S01–S09 maintained separately outside the repository.
+- S01–S10 learning notes maintained separately outside the repository.
+- S10 notes prepared as `notes/S10-django-admin-customization.md`.
 
 ## Decisions
 
@@ -262,6 +401,8 @@ Dashboard test:
 - Application deletion cascades to interview rounds.
 - Reusable application retrieval functions maintained in queries.py.
 - Application creation with interview rounds uses transaction.atomic().
+- Admin bulk rejection uses instance-level save() to preserve save behaviour and updated_at handling.
+- Admin bulk rejection uses transaction.atomic() for transaction safety.
 
 ## Git history
 
@@ -272,6 +413,8 @@ Dashboard test:
 - S07: `76259e4` — docs: complete S07 ORM CRUD and QuerySet practice
 - S08: `088c496` — perf: optimize application queryset with select_related
 - S09: `194b590` — feat: add advanced ORM dashboard statistics and atomic application creation
+- S10: `fafa146` — feat: register project models in Django admin
+- S10: `9fddb51` — feat: customize Django admin and add validated application action
 
 ## Known issues / TODO
 
@@ -282,6 +425,7 @@ Dashboard test:
 - Verify query counts for future list endpoints using assertNumQueries().
 - Add the remaining API functionality according to the syllabus.
 - Consider adding historical status tracking before claiming a fully accurate interview-to-offer conversion rate.
+- Confirm latest Git status and whether local commits have been pushed.
 
 ## Weak topics from reviews
 
@@ -296,7 +440,10 @@ Dashboard test:
 - Explain annotate versus aggregate with precise project examples.
 - Explain the limits of F expressions in concurrency control.
 - Understand transaction boundaries and nested atomic blocks.
+- Explain the difference between model-level and object-level permissions.
+- Understand how auto_now interacts with update_fields.
+- Understand that transaction.atomic() does not automatically prevent concurrency races.
 
 ## Next session
 
-S10 — Django Admin Customization.
+S11 — URL Routing, Function-Based Views and Reverse URLs.
