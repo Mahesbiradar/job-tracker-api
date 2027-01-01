@@ -1,12 +1,12 @@
 # PROJECT_STATE.md
 
-Last updated: 2026-12-30 after S10
+Last updated: 2027-01-01 after S12
 
 ## Progress
 
-- Sessions completed: S01–S10
-- Current session: S10 completed
-- Next session: S11 — URL Routing, Function-Based Views and Reverse URLs
+- Sessions completed: S01–S12
+- Current session: S12 completed
+- Next session: S13 — Forms and validation (light)
 - Current milestone: M2 — Data layer and admin
 - Next milestone: M3 — REST API
 
@@ -21,7 +21,7 @@ Last updated: 2026-12-30 after S10
 - Database user: `postgres`
 - PostgreSQL connectivity verified through Django shell.
 - Native PostgreSQL `psql` CLI not installed on Windows.
-- Repo URL: Not recorded.
+- Repo URL: `https://github.com/Mahesbiradar/job-tracker-api`
 - Deployed URL: Not deployed.
 
 ## Project configuration
@@ -230,7 +230,7 @@ Dashboard test:
   - apps/applications/stats.py
 - Commit confirmed locally.
 - Latest reported Git status: clean working tree, one commit ahead of origin/main.
-- Push not confirmed.
+- Push not confirmed at the time.
 
 ## S10 — Django Admin Customization
 
@@ -366,6 +366,189 @@ Latest reported Git status before the second commit:
 - After the second commit, the latest Git status was not separately confirmed.
 - Push not confirmed.
 
+## S11 — URL Routing, Function-Based Views and Reverse URLs
+
+### Concepts completed
+
+- path, re_path and include.
+- Path converters.
+- Named URLs and namespaces.
+- reverse().
+- HttpRequest, HttpResponse and JsonResponse.
+- Handling GET and POST manually.
+- Returning HTTP status codes.
+- Function-based views and their role in Django's request/response lifecycle.
+- Ownership filtering and 404 behaviour for resources belonging to another user.
+- CSRF middleware behaviour versus view-level HTTP method restrictions.
+
+### S11 project implementation
+
+Implemented plain Django JSON endpoints for companies without using DRF.
+
+Files changed:
+
+- `apps/companies/urls.py` — created.
+- `apps/companies/views.py` — modified.
+- `config/urls.py` — modified.
+- `config/views.py` — modified.
+
+Implementation covered:
+
+- Company list endpoint.
+- Company detail endpoint.
+- App-level URL configuration included under the versioned API URL structure.
+- Named routes and company URL namespace.
+- Function-based views returning JSON responses.
+- Company ownership filtering in object retrieval to follow BR1 and return 404 for another user's company.
+- Plain Django request/response handling before introducing DRF abstractions.
+
+### S11 verification
+
+- Company JSON endpoints implemented and tested manually.
+- `python manage.py check` run successfully, as confirmed during the session.
+- S11 learning notes saved separately outside the repository.
+
+### S11 Git commit
+
+- Hash: `54e549f`
+- Message: `feat: add Django company JSON endpoints`
+- Files changed:
+  - `apps/companies/urls.py`
+  - `apps/companies/views.py`
+  - `config/urls.py`
+  - `config/views.py`
+- Commit confirmed locally.
+- Push to `origin/main` confirmed successfully.
+- Branch: `main`.
+- Remote advanced from `35f5f32` to `54e549f`.
+
+## S12 — Class-based Views
+
+### Concepts completed
+
+- Django's base View class.
+- HTTP method dispatch through dispatch().
+- HTTP method handlers such as get() and post().
+- 405 Method Not Allowed behaviour when a handler is unavailable.
+- as_view() and how it returns a callable for URL configuration.
+- setup() and initialization of a view instance with request and URL arguments.
+- Generic class-based views:
+  - ListView
+  - DetailView
+  - CreateView
+  - UpdateView
+  - DeleteView
+- Mixins and Python Method Resolution Order (MRO).
+- LoginRequiredMixin and its position in the inheritance list.
+- get_queryset() for dynamic queryset filtering and ownership restrictions.
+- Overriding render_to_response() to return JSON instead of the default template response.
+
+### S12 project implementation
+
+Reimplemented the S11 company list and detail endpoints using class-based views while retaining the original function-based views for comparison.
+
+Files changed:
+
+- `apps/companies/views.py` — modified.
+- `apps/companies/urls.py` — modified.
+- `PROJECT_STATE.md` — updated.
+
+#### 1. Reusable authentication mixin
+
+Implemented `JsonLoginRequiredMixin` inheriting from Django's `LoginRequiredMixin`.
+
+- Overrode handle_no_permission().
+- Returns a JSON response when authentication fails.
+- Uses HTTP 401 for unauthenticated requests.
+- Centralizes authentication failure handling and JSON response formatting for reusable CBVs.
+
+#### 2. CompanyListView
+
+Implemented CompanyListView using ListView.
+
+- Uses Company as its model.
+- Overrides get_queryset() to restrict companies to `owner=self.request.user`.
+- Uses values() to retrieve the required company fields:
+  - id
+  - name
+  - industry
+- Overrides render_to_response() to return a JSON response containing the company list.
+- Inherits JsonLoginRequiredMixin before ListView so authentication handling takes precedence in the MRO.
+
+#### 3. CompanyDetailView
+
+Implemented CompanyDetailView using DetailView.
+
+- Uses Company as its model.
+- Sets `pk_url_kwarg = "company_id"` to match the URL parameter.
+- Overrides get_queryset() to restrict object retrieval to the authenticated user's companies.
+- Returns JSON containing the company's id and name through render_to_response().
+- Returns 404 when the requested company does not exist or belongs to another user.
+- Inherits the reusable JSON authentication mixin.
+
+#### 4. URL configuration
+
+File: `apps/companies/urls.py`
+
+- Routes company list requests to `CompanyListView.as_view()`.
+- Routes company detail requests to `CompanyDetailView.as_view()`.
+- Retains the original FBV route definitions as comments for comparison.
+- CBV routes are active.
+- Company URL namespace remains in place.
+
+#### 5. Function-based view comparison
+
+- Original S11 company FBVs were retained in `apps/companies/views.py`.
+- CBVs are active in the URL configuration.
+- The two approaches can be compared without losing the earlier implementation.
+- The switch from FBV to CBV does not inherently improve database performance; query design, query count, indexes and optimization remain the relevant factors.
+
+### S12 verification
+
+- Company list endpoint manually tested with an authenticated user.
+- List response returned the authenticated user's companies.
+- Company detail endpoint manually tested.
+- Own company detail returned HTTP 200.
+- Another user's company returned HTTP 404.
+- Nonexistent company returned HTTP 404.
+- Unauthenticated list request returned HTTP 401, as reported during the session.
+- `python manage.py check` passed, as reported during the session.
+- JSON responses were verified manually.
+- Automated tests have not yet been added.
+
+### S12 learning notes
+
+- Notes prepared for `notes/S12-class-based-views.md`.
+- Topics covered:
+  - Definition
+  - Why it matters
+  - How CBVs were used in the project
+  - Common mistakes
+  - Key code pattern
+
+### S12 interview preparation
+
+- Compared FBVs and CBVs.
+- Explained as_view(), setup() and dispatch().
+- Explained mixins and MRO.
+- Explained get_queryset() and ownership filtering.
+- Distinguished authentication from authorization.
+- Reviewed reusable authentication handling through a custom mixin.
+
+### S12 Git status
+
+Latest reported Git status before committing S12:
+
+- Branch: main.
+- Branch up to date with origin/main.
+- Modified files:
+  - `PROJECT_STATE.md`
+  - `apps/companies/urls.py`
+  - `apps/companies/views.py`
+- No changes staged at that time.
+- S12 commit not yet confirmed.
+- Push not yet confirmed.
+
 ## Endpoints implemented
 
 - GET `/api/v1/health/`
@@ -373,11 +556,19 @@ Latest reported Git status before the second commit:
   - Verified using Postman.
   - HTTP 200.
 
+- Company list and detail JSON endpoints implemented under the versioned API URL structure.
+  - Initially implemented using plain Django function-based views in S11.
+  - Reimplemented using class-based views in S12.
+  - CBV routes are currently active.
+  - Original FBVs retained for comparison.
+  - No DRF used for these company endpoints yet.
+
 ## Tests and CI
 
 - Automated tests not implemented yet.
 - CI not configured yet.
 - Manual endpoint, ORM and admin verification completed.
+- S11 and S12 company endpoints manually tested.
 - Query-count tests remain for future endpoint implementation.
 
 ## Documentation and learning notes
@@ -386,8 +577,10 @@ Latest reported Git status before the second commit:
 - docs/api-design.md: REST API contract.
 - docs/request-lifecycle.md: Django request/response lifecycle.
 - docs/performance.md: S08 optimization exercise.
-- S01–S10 learning notes maintained separately outside the repository.
-- S10 notes prepared as `notes/S10-django-admin-customization.md`.
+- S01–S12 learning notes maintained separately outside the repository.
+- S10 notes: `notes/S10-django-admin-customization.md`.
+- S11 notes: `notes/S11-url-routing-function-based-views.md`.
+- S12 notes: `notes/S12-class-based-views.md`.
 
 ## Decisions
 
@@ -403,6 +596,11 @@ Latest reported Git status before the second commit:
 - Application creation with interview rounds uses transaction.atomic().
 - Admin bulk rejection uses instance-level save() to preserve save behaviour and updated_at handling.
 - Admin bulk rejection uses transaction.atomic() for transaction safety.
+- Company JSON endpoints introduced using plain Django FBVs in S11, before DRF implementation.
+- Company JSON endpoints reimplemented using CBVs in S12.
+- Original company FBVs retained for comparison.
+- Reusable JsonLoginRequiredMixin provides authentication handling and JSON 401 responses for CBVs.
+- Company CBVs use get_queryset() for ownership filtering.
 
 ## Git history
 
@@ -415,6 +613,8 @@ Latest reported Git status before the second commit:
 - S09: `194b590` — feat: add advanced ORM dashboard statistics and atomic application creation
 - S10: `fafa146` — feat: register project models in Django admin
 - S10: `9fddb51` — feat: customize Django admin and add validated application action
+- S11: `54e549f` — feat: add Django company JSON endpoints
+- S12: Commit pending — `feat: add company class-based views`
 
 ## Known issues / TODO
 
@@ -425,7 +625,7 @@ Latest reported Git status before the second commit:
 - Verify query counts for future list endpoints using assertNumQueries().
 - Add the remaining API functionality according to the syllabus.
 - Consider adding historical status tracking before claiming a fully accurate interview-to-offer conversion rate.
-- Confirm latest Git status and whether local commits have been pushed.
+- Confirm S12 commit and push after staging the three modified files.
 
 ## Weak topics from reviews
 
@@ -443,7 +643,10 @@ Latest reported Git status before the second commit:
 - Explain the difference between model-level and object-level permissions.
 - Understand how auto_now interacts with update_fields.
 - Understand that transaction.atomic() does not automatically prevent concurrency races.
+- Continue practising precise explanations of MRO and the order in which mixin methods are resolved.
+- Explain as_view(), setup() and dispatch() in the correct request lifecycle order.
 
 ## Next session
 
-S11 — URL Routing, Function-Based Views and Reverse URLs.
+S13 — Forms and validation (light).
+
