@@ -1,12 +1,12 @@
 # PROJECT_STATE.md
 
-Last updated: 2027-01-01 after S12
+Last updated: 2027-01-02 after S13
 
 ## Progress
 
-- Sessions completed: S01–S12
-- Current session: S12 completed
-- Next session: S13 — Forms and validation (light)
+- Sessions completed: S01–S13
+- Current session: S13 completed
+- Next session: S14 — Middleware
 - Current milestone: M2 — Data layer and admin
 - Next milestone: M3 — REST API
 
@@ -79,7 +79,8 @@ Last updated: 2027-01-01 after S12
 - Application deletion cascades to interview rounds.
 - User deletion cascades to owned records.
 - Salary consistency is enforced through a database constraint.
-- Applied-date, ownership, same-owner company validation, interview scheduling and status-transition validation remain for later implementation.
+- Applied-date validation is implemented in the S13 ApplicationForm only; equivalent API validation remains for S16.
+- Ownership enforcement, same-owner company validation, interview scheduling and status-transition validation remain for later implementation.
 
 ## S06 — Migrations
 
@@ -537,17 +538,71 @@ File: `apps/companies/urls.py`
 
 ### S12 Git status
 
-Latest reported Git status before committing S12:
+- S12 commit confirmed locally.
+- Commit message: `feat: add company class-based views`
+- Push to `origin/main`: Confirmed after successful push.
+- Working tree: Clean.
+- Branch: `main`, up to date with `origin/main`.
 
-- Branch: main.
-- Branch up to date with origin/main.
-- Modified files:
-  - `PROJECT_STATE.md`
-  - `apps/companies/urls.py`
-  - `apps/companies/views.py`
-- No changes staged at that time.
-- S12 commit not yet confirmed.
-- Push not yet confirmed.
+## S13 — Forms and Validation (light)
+
+### Concepts completed
+
+- `forms.Form` versus `forms.ModelForm`.
+- Explicit ModelForm field selection using `Meta.fields`.
+- Bound forms and `is_valid()`.
+- `cleaned_data` and `errors`.
+- Field-level validation using `clean_<field>()`.
+- Cross-field validation using `clean()`.
+- `ValidationError` and `add_error()`.
+- The purpose of calling `super().clean()` in a ModelForm.
+- CSRF integration with HTML forms.
+- Why DRF serializers are used for API input and output instead of Django forms.
+
+### S13 project implementation
+
+File: `apps/applications/forms.py`
+
+Created `ApplicationForm` using `forms.ModelForm`.
+
+- Uses the `Application` model.
+- Explicitly exposes company, job_title, job_link, source, status, salary_min, salary_max and applied_date.
+- Excludes `owner` from user-editable form fields.
+- Implements negative `salary_min` validation in `clean_salary_min()`.
+- Implements BR2 in `clean()`: `salary_max` cannot be below `salary_min`.
+- Implements BR3 in `clean()`: applied_date is required unless status is wishlist.
+- Rejects future applied dates in `clean()`.
+- Calls `super().clean()` and returns cleaned data.
+- Kept as a reference for serializer validation in S16; API validation is not implemented by this form.
+
+### S13 verification
+
+- Tested six validation scenarios through Django shell.
+- Valid applied application with today's date: accepted.
+- Wishlist application without applied_date: accepted.
+- Future applied_date: rejected with a field-specific error.
+- Missing applied_date for a non-wishlist status: rejected with a field-specific error.
+- Negative minimum salary: rejected.
+- Maximum salary below minimum salary: rejected.
+- Corrected duplicate applied-date errors by performing the conditional required-date and future-date checks in `clean()`.
+- Used salary values within the model field's configured precision during final tests.
+- Tested the effect of temporarily removing `super().clean()`; custom BR2/BR3 checks still ran in the tested cases. Restored `super().clean()` afterward.
+- `python manage.py check` passed: `System check identified no issues (0 silenced).`
+
+### S13 learning notes and interview preparation
+
+- Prepared notes content for `notes/S13-forms-and-validation.md`; saving the notes file has not been confirmed.
+- Reviewed Form versus ModelForm, `is_valid()`, `clean()` versus `clean_<field>()`, ValidationError, CSRF and serializers.
+- Completed scenario and tricky follow-up questions.
+- Explained why serializer validation must independently enforce API business rules.
+
+### S13 Git status
+
+- `apps/applications/forms.py` is a new untracked file in the latest reported Git status.
+- `PROJECT_STATE.md` was modified.
+- `python manage.py check` passed.
+- S13 commit and push have not been confirmed.
+- The temporary root-level `s13_exercise2.py` was intended to be removed; the latest reported Git status did not list it.
 
 ## Endpoints implemented
 
@@ -614,7 +669,7 @@ Latest reported Git status before committing S12:
 - S10: `fafa146` — feat: register project models in Django admin
 - S10: `9fddb51` — feat: customize Django admin and add validated application action
 - S11: `54e549f` — feat: add Django company JSON endpoints
-- S12: Commit pending — `feat: add company class-based views`
+- S12: commit hash not recorded in this state file — feat: add company class-based views
 
 ## Known issues / TODO
 
@@ -625,7 +680,8 @@ Latest reported Git status before committing S12:
 - Verify query counts for future list endpoints using assertNumQueries().
 - Add the remaining API functionality according to the syllabus.
 - Consider adding historical status tracking before claiming a fully accurate interview-to-offer conversion rate.
-- Confirm S12 commit and push after staging the three modified files.
+- Replace the missing S12 commit hash in Git history after checking `git log --oneline`.
+- Confirm the S13 commit and push after staging `apps/applications/forms.py` and `PROJECT_STATE.md`.
 
 ## Weak topics from reviews
 
@@ -648,5 +704,6 @@ Latest reported Git status before committing S12:
 
 ## Next session
 
-S13 — Forms and validation (light).
+S14 — Middleware.
+
 
